@@ -52,7 +52,7 @@ flowchart TB
         State["Terraform state<br/>(GZRS, Entra ID auth only)"]
     end
 
-    Spoke <-- "peering" --> Hub
+    Spoke <-->|peering| Hub
     AKS -- "0.0.0.0/0 via UDR" --> FW
     PE --> ACR
     PE --> KV
