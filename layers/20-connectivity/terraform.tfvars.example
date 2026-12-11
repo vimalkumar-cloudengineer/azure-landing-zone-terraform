@@ -1,0 +1,29 @@
+# Example values only. Copy to terraform.tfvars and replace the placeholders.
+connectivity_subscription_id = "22222222-2222-2222-2222-222222222222"
+location                     = "centralindia"
+environment                  = "prod"
+
+hub_address_space = ["10.0.0.0/22"]
+hub_subnet_prefixes = {
+  firewall = "10.0.0.0/26"
+  gateway  = "10.0.0.64/27"
+}
+
+spoke_address_spaces = ["10.10.0.0/16"]
+firewall_sku_tier    = "Premium"
+
+private_dns_zones = [
+  "privatelink.centralindia.azmk8s.io",
+  "privatelink.azurecr.io",
+  "privatelink.vaultcore.azure.net",
+  "privatelink.blob.core.windows.net",
+]
+
+# Output of layers/10-management.
+log_analytics_workspace_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-mgmt-prod-cin-001/providers/Microsoft.OperationalInsights/workspaces/log-mgmt-prod-cin-001"
+
+tags = {
+  owner         = "platform-team"
+  "cost-center" = "platform"
+  environment   = "prod"
+}

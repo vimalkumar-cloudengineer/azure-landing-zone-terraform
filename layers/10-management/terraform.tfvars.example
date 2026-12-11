@@ -1,0 +1,36 @@
+# Example values only. Copy to terraform.tfvars and replace the placeholders.
+management_subscription_id = "00000000-0000-0000-0000-000000000000"
+location                   = "centralindia"
+environment                = "prod"
+
+root_management_group = {
+  name         = "alz"
+  display_name = "Azure landing zones"
+}
+
+subscription_placement = {
+  management = {
+    subscription_id  = "00000000-0000-0000-0000-000000000000"
+    management_group = "management"
+  }
+  connectivity = {
+    subscription_id  = "22222222-2222-2222-2222-222222222222"
+    management_group = "connectivity"
+  }
+  aks-platform = {
+    subscription_id  = "33333333-3333-3333-3333-333333333333"
+    management_group = "corp"
+  }
+}
+
+allowed_locations = ["centralindia", "southindia"]
+policy_enforce    = true
+
+# Start in report-only mode, check the sign-in logs, then set "enabled".
+conditional_access_state = "enabledForReportingButNotEnforced"
+
+tags = {
+  owner         = "platform-team"
+  "cost-center" = "platform"
+  environment   = "prod"
+}

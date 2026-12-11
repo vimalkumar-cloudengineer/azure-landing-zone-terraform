@@ -1,0 +1,18 @@
+# Example values only. Copy to terraform.tfvars and replace the placeholders.
+subscription_id = "00000000-0000-0000-0000-000000000000"
+location        = "centralindia"
+environment     = "prod"
+
+# For the first apply from a workstation only:
+# public_network_access_enabled = true
+# allowed_ip_ranges             = ["203.0.113.10"]
+
+state_contributor_principal_ids = [
+  "11111111-1111-1111-1111-111111111111", # pipeline identity
+]
+
+tags = {
+  owner         = "platform-team"
+  "cost-center" = "platform"
+  environment   = "prod"
+}

@@ -1,0 +1,9 @@
+# Checkov runs on every push and pull request. Findings fail the build.
+# Accepted exceptions are documented inline in the code with
+# "#checkov:skip=<check>:<reason>" next to the resource they apply to.
+framework:
+  - terraform
+  - github_actions
+compact: true
+quiet: true
+download-external-modules: false

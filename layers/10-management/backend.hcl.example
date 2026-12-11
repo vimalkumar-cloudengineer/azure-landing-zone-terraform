@@ -1,0 +1,5 @@
+resource_group_name  = "rg-tfstate-prod-cin-001"
+storage_account_name = "sttfstateprodcin001"
+container_name       = "management"
+key                  = "10-management.tfstate"
+use_azuread_auth     = true

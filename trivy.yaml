@@ -1,0 +1,9 @@
+# Trivy misconfiguration scan. HIGH and CRITICAL findings fail the build.
+# Accepted exceptions are documented inline with "#trivy:ignore:<id>" comments.
+severity:
+  - HIGH
+  - CRITICAL
+exit-code: 1
+misconfiguration:
+  scanners:
+    - terraform
