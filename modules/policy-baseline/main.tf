@@ -45,14 +45,14 @@ resource "azurerm_policy_definition" "deny_subnet_without_nsg" {
   })
 
   policy_rule = jsonencode({
-    if = {
+    "if" = {
       allOf = [
         { field = "type", equals = "Microsoft.Network/virtualNetworks/subnets" },
         { field = "name", notIn = "[parameters('excludedSubnets')]" },
         { field = "Microsoft.Network/virtualNetworks/subnets/networkSecurityGroup.id", exists = "false" },
       ]
     }
-    then = { effect = "[parameters('effect')]" }
+    "then" = { effect = "[parameters('effect')]" }
   })
 }
 

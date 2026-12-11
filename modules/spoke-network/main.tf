@@ -8,6 +8,8 @@ locals {
 }
 
 resource "azurerm_virtual_network" "spoke" {
+  #checkov:skip=CKV_AZURE_182:DNS goes to the zone-redundant Azure Firewall DNS proxy, a single highly available IP.
+  #checkov:skip=CKV_AZURE_183:The firewall DNS proxy is the local DNS endpoint for the spoke.
   name                = "vnet-${var.name_suffix}"
   location            = var.location
   resource_group_name = var.resource_group_name

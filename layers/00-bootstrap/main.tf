@@ -64,6 +64,7 @@ resource "azurerm_storage_account" "state" {
 }
 
 resource "azurerm_storage_container" "state" {
+  #checkov:skip=CKV2_AZURE_21:Bootstrap runs before Log Analytics exists. Blob read logging is added from the management layer.
   for_each = var.state_containers
 
   name                  = each.value

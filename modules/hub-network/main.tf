@@ -107,6 +107,7 @@ resource "azurerm_firewall_policy_rule_collection_group" "platform" {
 }
 
 resource "azurerm_firewall" "hub" {
+  #checkov:skip=CKV_AZURE_216:Threat intelligence is set to Deny on the attached firewall policy, which overrides the firewall setting.
   name                = "afw-${var.name_suffix}"
   location            = var.location
   resource_group_name = var.resource_group_name
