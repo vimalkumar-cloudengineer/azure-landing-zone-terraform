@@ -26,6 +26,10 @@ subscription_placement = {
 allowed_locations = ["centralindia", "southindia"]
 policy_enforce    = true
 
+alert_email_receivers = {
+  platform-team = "platform-team@example.com"
+}
+
 # Start in report-only mode, check the sign-in logs, then set "enabled".
 conditional_access_state = "enabledForReportingButNotEnforced"
 
