@@ -23,7 +23,7 @@ variable "root_management_group" {
 }
 
 variable "subscription_placement" {
-  description = "Subscriptions to move into the hierarchy, keyed by a friendly name. management_group is one of: management, connectivity, identity, corp, online, sandbox, decommissioned."
+  description = "Subscriptions to move into the hierarchy, keyed by a friendly name. management_group is root or one of: platform, landing-zones, management, connectivity, identity, corp, online, sandbox, decommissioned."
   type = map(object({
     subscription_id  = string
     management_group = string
@@ -46,6 +46,12 @@ variable "log_retention_days" {
   description = "Retention for the central Log Analytics workspace."
   type        = number
   default     = 90
+}
+
+variable "alert_email_receivers" {
+  description = "Email receivers for the platform action group, keyed by a friendly name."
+  type        = map(string)
+  default     = {}
 }
 
 variable "pim_eligibility_days" {

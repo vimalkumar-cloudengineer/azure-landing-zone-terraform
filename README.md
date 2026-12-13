@@ -5,7 +5,7 @@
 ![AzureRM](https://img.shields.io/badge/azurerm-4.x-0078D4?logo=microsoftazure&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-A reference implementation of an enterprise Azure landing zone, built in layers with Terraform: governance and policy, Zero Trust access, hub-and-spoke networking through Azure Firewall, and a private AKS platform with Cilium and Application Gateway for Containers. Every change is checked by CI with `terraform fmt`, `terraform validate`, Checkov and Trivy.
+A reference implementation of an enterprise Azure landing zone, built in layers with Terraform: governance and policy, Zero Trust access, hub-and-spoke networking through Azure Firewall, and a private AKS platform with Cilium and Application Gateway for Containers. It is built from a library of twelve reusable modules, each with its own README and example. Every change is checked by CI with `terraform fmt`, `terraform validate`, tflint, Checkov and Trivy.
 
 It is a generic showcase of how I structure this kind of platform. All names, IDs and address ranges are example values.
 
@@ -61,36 +61,89 @@ flowchart TB
     AKS -. Container Insights, Defender .-> LAW
 ```
 
-## Layers
+## How it is organised
 
-The platform is split into layers with separate state, so each layer has a small blast radius, its own pipeline identity and its own owners. Layers are applied in order. Outputs of one layer are passed to the next as variables.
+The repository has two parts:
 
-| Layer | What it deploys | Scope |
+- **`modules/`**: a library of twelve reusable, single-purpose modules. Each has its own variables, outputs, README and a validated example, so it can be used on its own in any Azure estate.
+- **`layers/`**: root compositions that wire the modules together into a landing zone. Each layer has separate state, its own pipeline identity and a small blast radius. Layers are applied in order and outputs of one layer are passed to the next as variables.
+
+### Module library
+
+| Module | Purpose |
+|---|---|
+| [`naming`](modules/naming) | CAF-style names with length and character limits |
+| [`state-backend`](modules/state-backend) | Terraform state storage reached with Entra ID only |
+| [`management-groups`](modules/management-groups) | Landing zone management group hierarchy and subscription placement |
+| [`policy-baseline`](modules/policy-baseline) | Custom policy, security initiative and assignment |
+| [`identity-rbac`](modules/identity-rbac) | Entra ID groups, standing read roles, PIM eligible roles, Conditional Access MFA |
+| [`monitoring`](modules/monitoring) | Central Log Analytics workspace and action group |
+| [`hub-network`](modules/hub-network) | Hub VNet, Azure Firewall and policy, private DNS zones |
+| [`spoke-network`](modules/spoke-network) | Spoke VNet, NSG per subnet, UDR to the firewall, two-way peering |
+| [`aks-cluster`](modules/aks-cluster) | Private AKS with CNI Overlay, Cilium and Entra ID RBAC |
+| [`container-registry`](modules/container-registry) | Private Premium registry with identity-based pull and push |
+| [`key-vault`](modules/key-vault) | Private Key Vault with RBAC, purge protection and audit logs |
+| [`app-gateway-for-containers`](modules/app-gateway-for-containers) | Ingress gateway and the ALB Controller's federated identity |
+
+### Layers
+
+| Layer | Modules it composes | Scope |
 |---|---|---|
-| [`00-bootstrap`](layers/00-bootstrap) | State storage: GZRS, versioning, soft delete, no shared keys, delete lock, one container per layer | Management subscription |
-| [`10-management`](layers/10-management) | Management group hierarchy, subscription placement, security baseline policy initiative, Log Analytics, privileged Entra ID groups, PIM eligible Owner, Conditional Access MFA | Tenant and management subscription |
-| [`20-connectivity`](layers/20-connectivity) | Hub VNet, Azure Firewall Premium with firewall policy, AKS egress rules, private DNS zones | Connectivity subscription |
-| [`30-aks-platform`](layers/30-aks-platform) | Spoke VNet peered to the hub, private AKS cluster, private container registry, Key Vault, Application Gateway for Containers | Workload subscription |
+| [`00-bootstrap`](layers/00-bootstrap) | naming, state-backend | Management subscription |
+| [`10-management`](layers/10-management) | naming, management-groups, policy-baseline, monitoring, identity-rbac | Tenant and management subscription |
+| [`20-connectivity`](layers/20-connectivity) | naming, hub-network | Connectivity subscription |
+| [`30-aks-platform`](layers/30-aks-platform) | naming, spoke-network, aks-cluster, container-registry, key-vault, app-gateway-for-containers | Workload subscription |
 
 ## Repository structure
 
 ```text
 .
-├── .github/workflows/ci.yml     # fmt, validate, Checkov, Trivy
-├── layers/
-│   ├── 00-bootstrap/            # Terraform state storage
-│   ├── 10-management/           # Governance, policy, identity, monitoring
-│   ├── 20-connectivity/         # Hub network and firewall
-│   └── 30-aks-platform/         # Spoke, AKS, ACR, Key Vault, ingress
+├── .github/workflows/ci.yml        # fmt, validate, tflint, Checkov, Trivy
+├── .tflint.hcl
+├── layers/                         # Root compositions, one state file each
+│   ├── 00-bootstrap/
+│   ├── 10-management/
+│   ├── 20-connectivity/
+│   └── 30-aks-platform/
 └── modules/
-    ├── naming/                  # CAF-style names: <type>-<workload>-<env>-<region>-<nnn>
-    ├── policy-baseline/         # Custom policy + initiative + assignment
-    ├── hub-network/             # Hub VNet, firewall, firewall policy, DNS zones
-    ├── spoke-network/           # Spoke VNet, NSGs, UDR, two-way peering
-    └── aks-cluster/             # Private AKS cluster and node pools
+    └── <module>/
+        ├── main.tf
+        ├── variables.tf            # typed, described, validated inputs
+        ├── outputs.tf
+        ├── versions.tf             # provider version constraints
+        ├── README.md               # usage, inputs and outputs
+        └── examples/basic/         # validated in CI
 ```
 
-Each layer has `terraform.tfvars.example` and `backend.hcl.example`. Real `*.tfvars` and `backend.hcl` files are ignored by Git.
+Each layer has `terraform.tfvars.example`, `backend.hcl.example` and a `moved.tf` that keeps deployments made before the module refactor in place. Real `*.tfvars` and `backend.hcl` files are ignored by Git.
+
+## Using a module on its own
+
+Reference a module by Git tag, so upgrades are deliberate:
+
+```hcl
+module "key_vault" {
+  source = "git::https://github.com/vimalkumar-cloudengineer/azure-landing-zone-terraform.git//modules/key-vault?ref=v2.0.0"
+
+  name                = "kv-app-prod-cin-001"
+  resource_group_name = "rg-app-prod-cin-001"
+  location            = "centralindia"
+  tenant_id           = "<tenant ID>"
+
+  private_endpoint = {
+    subnet_id           = "<private endpoint subnet ID>"
+    private_dns_zone_id = "<privatelink.vaultcore.azure.net zone ID>"
+  }
+}
+```
+
+Module conventions:
+
+- One purpose per module, no provider blocks inside modules, and provider aliases passed in explicitly (`spoke-network` takes `azurerm.hub`).
+- Modules take existing resource groups, except `state-backend`, which owns its group and lock.
+- Inputs are typed objects with `optional()` defaults and validation where a bad value would fail late in Azure.
+- Collections use `for_each` with stable, readable keys, never `count` over lists, so adding an item never recreates others.
+- Security defaults are on, and each exception is written next to its resource with a reason.
 
 ## Design decisions
 
@@ -130,7 +183,8 @@ Each layer has `terraform.tfvars.example` and `backend.hcl.example`. Real `*.tfv
 | Check | What it catches |
 |---|---|
 | `terraform fmt -check` | Formatting drift |
-| `terraform validate` (each layer) | Syntax, types, provider schema, module wiring |
+| `terraform validate` (every layer and module example) | Syntax, types, provider schema, module wiring |
+| tflint (all rules plus the azurerm ruleset) | Unused declarations, missing types and descriptions, naming, invalid Azure values |
 | Checkov | Azure misconfigurations against CIS and Microsoft benchmarks |
 | Trivy config | Misconfigurations at HIGH and CRITICAL severity |
 
@@ -171,7 +225,7 @@ In a pipeline (GitHub Actions or Azure DevOps), each layer gets its own workload
 |---|---|
 | Security | Policy baseline, PIM, Conditional Access, private endpoints, private AKS, firewall with IDPS, no stored credentials |
 | Reliability | Zone-redundant firewall, AKS node pools and registry, GZRS state with versioning and soft delete |
-| Operational excellence | Layered state, CI checks, consistent naming, central logging, automatic AKS upgrades |
+| Operational excellence | Reusable versioned modules, layered state, CI checks, consistent naming, central logging, automatic AKS upgrades |
 | Cost optimization | Autoscaling node pools, firewall tier as a variable, required cost-center tag |
 | Performance efficiency | CNI Overlay with Cilium eBPF data plane, ephemeral OS disks |
 

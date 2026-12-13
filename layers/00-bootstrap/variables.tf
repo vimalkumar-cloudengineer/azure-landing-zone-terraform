@@ -33,9 +33,9 @@ variable "allowed_ip_ranges" {
 }
 
 variable "state_contributor_principal_ids" {
-  description = "Object IDs of the pipeline identities that read and write state."
-  type        = list(string)
-  default     = []
+  description = "Object IDs of the pipeline identities that read and write state, keyed by a friendly name."
+  type        = map(string)
+  default     = {}
 }
 
 variable "tags" {

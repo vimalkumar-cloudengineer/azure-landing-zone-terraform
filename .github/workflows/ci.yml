@@ -13,6 +13,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  TF_VERSION: 1.9.8
+  TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform.d/plugin-cache
+
 jobs:
   fmt:
     name: terraform fmt
@@ -21,31 +25,52 @@ jobs:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.9.8
+          terraform_version: ${{ env.TF_VERSION }}
       - run: terraform fmt -check -recursive -diff
 
   validate:
-    name: terraform validate (${{ matrix.layer }})
+    name: terraform validate (layers and module examples)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        layer:
-          - 00-bootstrap
-          - 10-management
-          - 20-connectivity
-          - 30-aks-platform
-    defaults:
-      run:
-        working-directory: layers/${{ matrix.layer }}
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.9.8
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.TF_PLUGIN_CACHE_DIR }}
+          key: tf-plugins-${{ runner.os }}-${{ hashFiles('**/versions.tf') }}
       # No Azure credentials needed: providers are downloaded, the backend is skipped.
-      - run: terraform init -backend=false -input=false
-      - run: terraform validate -no-color
+      - name: Validate every root module
+        run: |
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          status=0
+          for dir in layers/*/ modules/*/examples/*/; do
+            echo "::group::$dir"
+            if terraform -chdir="$dir" init -backend=false -input=false -no-color >/dev/null \
+              && terraform -chdir="$dir" validate -no-color; then
+              echo "ok: $dir"
+            else
+              echo "::error::validate failed in $dir"
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit $status
+
+  tflint:
+    name: tflint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
+      - run: tflint --init
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: tflint --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl" --format compact
 
   checkov:
     name: checkov

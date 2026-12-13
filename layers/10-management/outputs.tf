@@ -1,16 +1,16 @@
 output "management_group_ids" {
   description = "Map of management group key to ID."
-  value       = merge({ root = azurerm_management_group.root.id }, local.management_group_ids)
+  value       = module.management_groups.ids
 }
 
 output "log_analytics_workspace_id" {
   description = "ID of the central Log Analytics workspace. Pass it to the connectivity and workload layers."
-  value       = azurerm_log_analytics_workspace.central.id
+  value       = module.monitoring.workspace_id
 }
 
 output "aks_admins_group_object_id" {
   description = "Object ID of the AKS administrators group."
-  value       = azuread_group.privileged["aks_admins"].object_id
+  value       = module.identity_rbac.group_object_ids["aks-admins"]
 }
 
 output "policy_initiative_id" {

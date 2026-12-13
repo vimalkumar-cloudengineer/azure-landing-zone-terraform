@@ -27,3 +27,5 @@ provider "azurerm" {
 }
 
 provider "azuread" {}
+
+provider "time" {}

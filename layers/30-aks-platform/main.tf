@@ -75,3 +75,53 @@ module "aks" {
   # with user-defined routing.
   depends_on = [module.spoke]
 }
+
+data "azurerm_client_config" "current" {}
+
+module "container_registry" {
+  source = "../../modules/container-registry"
+
+  name                = local.names.container_registry
+  resource_group_name = azurerm_resource_group.platform.name
+  location            = var.location
+  tags                = var.tags
+
+  private_endpoint = {
+    subnet_id           = module.spoke.subnet_ids["private-endpoints"]
+    private_dns_zone_id = local.dns_zone.acr
+  }
+
+  # Nodes pull images with their managed identity. No registry passwords.
+  pull_principal_ids = {
+    aks-kubelet = module.aks.kubelet_object_id
+  }
+}
+
+# Application secrets reach pods through the Secrets Store CSI driver and
+# workload identity.
+module "key_vault" {
+  source = "../../modules/key-vault"
+
+  name                       = local.names.key_vault
+  resource_group_name        = azurerm_resource_group.platform.name
+  location                   = var.location
+  tenant_id                  = data.azurerm_client_config.current.tenant_id
+  log_analytics_workspace_id = var.log_analytics_workspace_id
+  tags                       = var.tags
+
+  private_endpoint = {
+    subnet_id           = module.spoke.subnet_ids["private-endpoints"]
+    private_dns_zone_id = local.dns_zone.key_vault
+  }
+}
+
+module "ingress" {
+  source = "../../modules/app-gateway-for-containers"
+
+  name                = local.names.app_gateway_containers
+  resource_group_name = azurerm_resource_group.platform.name
+  location            = var.location
+  subnet_id           = module.spoke.subnet_ids["agc"]
+  oidc_issuer_url     = module.aks.oidc_issuer_url
+  tags                = var.tags
+}
