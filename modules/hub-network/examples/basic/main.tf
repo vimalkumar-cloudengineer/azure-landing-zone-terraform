@@ -20,8 +20,3 @@ module "hub_network" {
 
   log_analytics_workspace_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-mgmt-dev-cin-001/providers/Microsoft.OperationalInsights/workspaces/log-mgmt-dev-cin-001"
 }
-
-output "firewall_private_ip" {
-  description = "Next hop for spokes."
-  value       = module.hub_network.firewall_private_ip
-}

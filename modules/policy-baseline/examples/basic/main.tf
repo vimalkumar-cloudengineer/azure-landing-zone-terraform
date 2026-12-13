@@ -8,8 +8,3 @@ module "policy_baseline" {
   required_resource_group_tags   = ["owner", "cost-center"]
   enforce                        = false
 }
-
-output "initiative_id" {
-  description = "ID of the security baseline initiative."
-  value       = module.policy_baseline.initiative_id
-}

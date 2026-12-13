@@ -16,8 +16,3 @@ module "monitoring" {
     platform-team = "platform-team@example.com"
   }
 }
-
-output "workspace_id" {
-  description = "ID of the Log Analytics workspace."
-  value       = module.monitoring.workspace_id
-}

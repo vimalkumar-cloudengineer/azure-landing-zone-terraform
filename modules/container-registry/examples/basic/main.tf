@@ -23,8 +23,3 @@ module "container_registry" {
     build-pipeline = "66666666-6666-6666-6666-666666666666"
   }
 }
-
-output "login_server" {
-  description = "Registry login server."
-  value       = module.container_registry.login_server
-}

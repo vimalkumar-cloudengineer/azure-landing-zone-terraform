@@ -13,8 +13,3 @@ module "ingress" {
   oidc_issuer_url     = "https://oidc.example.azure.com/00000000-0000-0000-0000-000000000000/"
   frontends           = ["public", "internal-tools"]
 }
-
-output "controller_client_id" {
-  description = "Annotate the ALB Controller service account with this client ID."
-  value       = module.ingress.controller_client_id
-}

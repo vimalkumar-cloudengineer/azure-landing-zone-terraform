@@ -55,6 +55,10 @@ resource "azurerm_storage_account" "this" {
   sas_policy {
     expiration_period = "01.00:00:00"
   }
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "azurerm_storage_container" "this" {
@@ -64,6 +68,10 @@ resource "azurerm_storage_container" "this" {
   name                  = each.value
   storage_account_id    = azurerm_storage_account.this.id
   container_access_type = "private"
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # Pipelines authenticate with Entra ID (OIDC), never with storage keys.
