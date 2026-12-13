@@ -178,7 +178,7 @@ In a pipeline (GitHub Actions or Azure DevOps), each layer gets its own workload
 ## Author
 
 **Vimal Kumar K**, Azure platform and security engineer.
-[LinkedIn](https://www.linkedin.com/in/vimalkumar-cloudengineer) · [Portfolio](https://portfolio.vimalk-official.workers.dev)
+[LinkedIn](https://www.linkedin.com/in/vimalkumar-cloudengineer) · [Portfolio](https://vimalkumark.in)
 
 ## License
 
